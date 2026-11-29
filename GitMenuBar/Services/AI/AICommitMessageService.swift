@@ -1,6 +1,6 @@
 import Foundation
 
-final class AICommitMessageService: @unchecked Sendable {
+final class AICommitMessageService: Sendable {
     struct ParsedDiffSection {
         let path: String
         let content: String

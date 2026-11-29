@@ -3,7 +3,7 @@ import Foundation
 import Observation
 
 @MainActor
-protocol ChatGPTCommitGenerating: AnyObject {
+protocol ChatGPTCommitGenerating: AnyObject, Sendable {
     func generateCommitResponse(prompt: String, model: String, reasoningEffort: String?) async throws -> String
 }
 
