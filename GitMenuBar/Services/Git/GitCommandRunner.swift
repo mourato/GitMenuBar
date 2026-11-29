@@ -2,17 +2,28 @@ import Foundation
 import os.log
 import Synchronization
 
-private final class GitPathCommandLockRegistry: Sendable {
-    private let locks = Mutex<[String: DispatchSemaphore]>([:])
+private struct WeakCommandLock: Sendable {
+    weak var semaphore: DispatchSemaphore?
+}
+
+final class GitPathCommandLockRegistry: Sendable {
+    private let locks = Mutex<[String: WeakCommandLock]>([:])
+
+    #if DEBUG
+        var liveCount: Int {
+            locks.withLock { $0.values.filter { $0.semaphore != nil }.count }
+        }
+    #endif
 
     func lock(for directory: String) -> DispatchSemaphore {
         let path = directory.isEmpty ? "" : URL(fileURLWithPath: directory).standardizedFileURL.path
         return locks.withLock { registry in
-            if let existing = registry[path] {
-                return existing
+            if let live = registry[path]?.semaphore {
+                return live
             }
+            registry = registry.filter { $0.value.semaphore != nil }
             let created = DispatchSemaphore(value: 1)
-            registry[path] = created
+            registry[path] = WeakCommandLock(semaphore: created)
             return created
         }
     }
