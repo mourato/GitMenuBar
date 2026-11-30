@@ -7,24 +7,22 @@ final class CommandCodeUsageTests: XCTestCase {
         super.tearDown()
     }
 
-    private var creditsJSON: String {
-        """
-        {"credits":{"belowThreshold":false,"creditThreshold":0,"monthlyCredits":66.97,"purchasedCredits":0,"freeCredits":0},
-         "windowLimits":{"limited":true,"exceeded":null,
-           "fiveHour":{"used":3.5,"cap":14,"exceeded":false,"resetAt":1796058231413},
-           "weekly":{"used":7,"cap":35,"exceeded":false,"resetAt":1796610933662}},
-         "sandboxAccess":true}
-        """
-    }
+    private static let creditsJSON = """
+    {"credits":{"belowThreshold":false,"creditThreshold":0,"monthlyCredits":66.97,"purchasedCredits":0,"freeCredits":0},
+     "windowLimits":{"limited":true,"exceeded":null,
+       "fiveHour":{"used":3.5,"cap":14,"exceeded":false,"resetAt":1796058231413},
+       "weekly":{"used":7,"cap":35,"exceeded":false,"resetAt":1796610933662}},
+     "sandboxAccess":true}
+    """
 
-    private let subscriptionsJSON = """
+    private static let subscriptionsJSON = """
     {"success":true,"data":{"id":"sub_1","status":"active","planId":"individual-goat",
      "currentPeriodStart":"2026-11-30T01:19:16.000Z","currentPeriodEnd":"2026-12-30T01:19:16.000Z"}}
     """
 
     func testParsingMapsWindowsAndRemainingCredits() throws {
         let snapshot = try XCTUnwrap(CommandCodeUsageParsing.snapshot(
-            fromCreditsData: Data(creditsJSON.utf8)
+            fromCreditsData: Data(Self.creditsJSON.utf8)
         ))
 
         XCTAssertEqual(snapshot.providerID, .commandCode)
@@ -54,51 +52,41 @@ final class CommandCodeUsageTests: XCTestCase {
     }
 
     func testParsingRejectsPayloadWithoutCreditsOrWindows() {
-        XCTAssertNil(CommandCodeUsageParsing.snapshot(fromCreditsData: Data("not json".utf8)))
-        XCTAssertNil(CommandCodeUsageParsing.snapshot(fromCreditsData: Data("{}".utf8)))
-        XCTAssertNil(CommandCodeUsageParsing.snapshot(fromCreditsData: Data(#"{"credits":{},"windowLimits":{}}"#.utf8)))
+        for json in ["not json", "{}", #"{"credits":{},"windowLimits":{}}"#] {
+            XCTAssertNil(CommandCodeUsageParsing.snapshot(fromCreditsData: Data(json.utf8)))
+        }
     }
 
     func testPlanTextComesFromSubscriptions() throws {
-        let base = try XCTUnwrap(CommandCodeUsageParsing.snapshot(fromCreditsData: Data(creditsJSON.utf8)))
-        let withPlan = CommandCodeUsageParsing.withPlanText(base, subscriptionsData: Data(subscriptionsJSON.utf8))
+        let base = try XCTUnwrap(CommandCodeUsageParsing.snapshot(fromCreditsData: Data(Self.creditsJSON.utf8)))
+        let withPlan = CommandCodeUsageParsing.withPlanText(
+            base,
+            subscriptionsData: Data(Self.subscriptionsJSON.utf8)
+        )
 
         XCTAssertEqual(withPlan.planText, "Individual-goat")
         XCTAssertEqual(withPlan.sessionWindow, base.sessionWindow)
     }
 
     func testPlanTextIgnoredWhenSubscriptionsMalformed() throws {
-        let base = try XCTUnwrap(CommandCodeUsageParsing.snapshot(fromCreditsData: Data(creditsJSON.utf8)))
+        let base = try XCTUnwrap(CommandCodeUsageParsing.snapshot(fromCreditsData: Data(Self.creditsJSON.utf8)))
 
         XCTAssertNil(CommandCodeUsageParsing.withPlanText(base, subscriptionsData: Data("{}".utf8)).planText)
     }
 
     func testProviderReadsAuthFileAndBuildsSnapshot() async throws {
-        let home = try makeTemporaryTestDirectory(testName: "CommandCodeAuth")
-        try FileManager.default.createDirectory(
-            at: home.appendingPathComponent(".commandcode"),
-            withIntermediateDirectories: true
-        )
-        try Data(#"{"apiKey":"cc_secret"}"#.utf8).write(
-            to: home.appendingPathComponent(".commandcode/auth.json")
-        )
-
+        let home = try makeAuthHome(testName: "CommandCodeAuth", key: "cc_secret")
         let recorder = PromptListCapture()
-        let credits = Data(creditsJSON.utf8)
-        let subscriptions = Data(subscriptionsJSON.utf8)
+        let credits = Data(Self.creditsJSON.utf8)
+        let subscriptions = Data(Self.subscriptionsJSON.utf8)
         MockURLProtocol.requestHandler = { request in
             recorder.append(request.url?.path ?? "")
             XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer cc_secret")
-            let body = (request.url?.path == "/alpha/billing/subscriptions") ? subscriptions : credits
-            return try (makeMockHTTPResponse(for: request), body)
+            let isSubscriptions = request.url?.path == "/alpha/billing/subscriptions"
+            return try (makeMockHTTPResponse(for: request), isSubscriptions ? subscriptions : credits)
         }
 
-        let provider = CommandCodeUsageProvider(
-            urlSession: makeMockedURLSession(),
-            environment: [:],
-            homeDirectory: home
-        )
-        let snapshot = await provider.fetchSnapshot()
+        let snapshot = await makeProvider(home: home).fetchSnapshot()
 
         XCTAssertEqual(recorder.values, ["/alpha/billing/credits", "/alpha/billing/subscriptions"])
         XCTAssertTrue(snapshot.isAvailable)
@@ -108,7 +96,7 @@ final class CommandCodeUsageTests: XCTestCase {
 
     func testProviderPrefersEnvironmentKeyOverAuthFile() async {
         let recorder = PromptCapture()
-        let credits = Data(creditsJSON.utf8)
+        let credits = Data(Self.creditsJSON.utf8)
         MockURLProtocol.requestHandler = { request in
             recorder.set(request.value(forHTTPHeaderField: "Authorization") ?? "")
             return try (makeMockHTTPResponse(for: request), credits)
@@ -125,77 +113,55 @@ final class CommandCodeUsageTests: XCTestCase {
     }
 
     func testProviderReportsMissingLoginWithoutKey() async {
-        let provider = CommandCodeUsageProvider(
-            urlSession: makeMockedURLSession(),
-            environment: [:],
-            homeDirectory: FileManager.default.temporaryDirectory
-        )
-        let snapshot = await provider.fetchSnapshot()
+        let snapshot = await makeProvider(home: FileManager.default.temporaryDirectory).fetchSnapshot()
 
         XCTAssertFalse(snapshot.isAvailable)
         XCTAssertEqual(snapshot.statusNote, "run cmd login")
     }
 
     func testProviderSurfacesRejectedKeyAsMissingLogin() async throws {
-        let home = try makeTemporaryTestDirectory(testName: "CommandCodeRejected")
-        try FileManager.default.createDirectory(
-            at: home.appendingPathComponent(".commandcode"),
-            withIntermediateDirectories: true
-        )
-        try Data(#"{"apiKey":"expired"}"#.utf8).write(
-            to: home.appendingPathComponent(".commandcode/auth.json")
-        )
-
-        MockURLProtocol.requestHandler = { request in
-            let response = try XCTUnwrap(HTTPURLResponse(
-                url: XCTUnwrap(request.url),
-                statusCode: 401,
-                httpVersion: nil,
-                headerFields: nil
-            ))
-            return (response, Data())
-        }
-
-        let provider = CommandCodeUsageProvider(
-            urlSession: makeMockedURLSession(),
-            environment: [:],
-            homeDirectory: home
-        )
-        let snapshot = await provider.fetchSnapshot()
+        let home = try makeAuthHome(testName: "CommandCodeRejected", key: "expired")
+        let snapshot = await runProvider(home: home, statusCode: 401)
 
         XCTAssertFalse(snapshot.isAvailable)
         XCTAssertEqual(snapshot.statusNote, "run cmd login")
     }
 
     func testProviderDegradesOnServerError() async throws {
-        let home = try makeTemporaryTestDirectory(testName: "CommandCodeServerError")
-        try FileManager.default.createDirectory(
-            at: home.appendingPathComponent(".commandcode"),
-            withIntermediateDirectories: true
-        )
-        try Data(#"{"apiKey":"cc_secret"}"#.utf8).write(
-            to: home.appendingPathComponent(".commandcode/auth.json")
-        )
+        let home = try makeAuthHome(testName: "CommandCodeServerError", key: "cc_secret")
+        let snapshot = await runProvider(home: home, statusCode: 503)
 
+        XCTAssertFalse(snapshot.isAvailable)
+        XCTAssertEqual(snapshot.statusNote, "command code usage unavailable")
+    }
+
+    private func runProvider(home: URL, statusCode: Int) async -> UsageQuotaSnapshot {
         MockURLProtocol.requestHandler = { request in
             let response = try XCTUnwrap(HTTPURLResponse(
                 url: XCTUnwrap(request.url),
-                statusCode: 503,
+                statusCode: statusCode,
                 httpVersion: nil,
                 headerFields: nil
             ))
             return (response, Data())
         }
+        return await makeProvider(home: home).fetchSnapshot()
+    }
 
-        let provider = CommandCodeUsageProvider(
+    private func makeProvider(home: URL) -> CommandCodeUsageProvider {
+        CommandCodeUsageProvider(
             urlSession: makeMockedURLSession(),
             environment: [:],
             homeDirectory: home
         )
-        let snapshot = await provider.fetchSnapshot()
+    }
 
-        XCTAssertFalse(snapshot.isAvailable)
-        XCTAssertEqual(snapshot.statusNote, "command code usage unavailable")
+    private func makeAuthHome(testName: String, key: String) throws -> URL {
+        let home = try makeTemporaryTestDirectory(testName: testName)
+        let directory = home.appendingPathComponent(".commandcode")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try Data(#"{"apiKey":"\#(key)"}"#.utf8).write(to: directory.appendingPathComponent("auth.json"))
+        return home
     }
 }
 

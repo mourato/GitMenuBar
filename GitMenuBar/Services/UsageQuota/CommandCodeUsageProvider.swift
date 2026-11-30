@@ -23,28 +23,32 @@ struct CommandCodeUsageProvider: UsageQuotaProviding {
         guard let apiKey = resolveAPIKey() else {
             return .unavailable(providerID: .commandCode, statusNote: "run cmd login")
         }
-
         do {
-            let credits = try await fetch(path: "/alpha/billing/credits", apiKey: apiKey)
+            let credits = try await fetch(path: CommandCodeRoute.credits, apiKey: apiKey)
             guard var snapshot = CommandCodeUsageParsing.snapshot(fromCreditsData: credits) else {
-                return .unavailable(providerID: .commandCode, statusNote: "command code usage unavailable")
+                return unavailable(CommandCodeStatusNote.unavailable)
             }
-            if let subscriptions = try? await fetch(path: "/alpha/billing/subscriptions", apiKey: apiKey) {
+            if let subscriptions = try? await fetch(path: CommandCodeRoute.subscriptions, apiKey: apiKey) {
                 snapshot = CommandCodeUsageParsing.withPlanText(snapshot, subscriptionsData: subscriptions)
             }
             return snapshot
         } catch CommandCodeAPIError.invalidCredentials {
-            return .unavailable(providerID: .commandCode, statusNote: "run cmd login")
+            return unavailable(CommandCodeStatusNote.needsLogin)
         } catch {
-            return .unavailable(providerID: .commandCode, statusNote: "command code usage unavailable")
+            return unavailable(CommandCodeStatusNote.unavailable)
         }
     }
 
+    private func unavailable(_ note: CommandCodeStatusNote) -> UsageQuotaSnapshot {
+        .unavailable(providerID: .commandCode, statusNote: note.text)
+    }
+
     private func resolveAPIKey() -> String? {
-        let fromEnvironment = cleanedKey(environment["COMMAND_CODE_API_KEY"])
-        if let fromEnvironment {
-            return fromEnvironment
-        }
+        cleanedKey(environment[CommandCodeEnvironment.apiKey])
+            ?? authFileKey()
+    }
+
+    private func authFileKey() -> String? {
         for path in authPaths() {
             guard let data = try? Data(contentsOf: path),
                   let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
@@ -59,10 +63,7 @@ struct CommandCodeUsageProvider: UsageQuotaProviding {
 
     private func authPaths() -> [URL] {
         var paths: [URL] = []
-        if let commandCodeHome = environment["COMMAND_CODE_HOME"]?
-            .trimmingCharacters(in: .whitespacesAndNewlines),
-           !commandCodeHome.isEmpty
-        {
+        if let commandCodeHome = cleanedKey(environment[CommandCodeEnvironment.home]) {
             paths.append(URL(fileURLWithPath: commandCodeHome).appendingPathComponent("auth.json"))
         }
         paths.append(homeDirectory.appendingPathComponent(".commandcode/auth.json"))
@@ -76,9 +77,9 @@ struct CommandCodeUsageProvider: UsageQuotaProviding {
         return key
     }
 
-    private func fetch(path: String, apiKey: String) async throws -> Data {
+    private func fetch(path: CommandCodeRoute, apiKey: String) async throws -> Data {
         var request = URLRequest(
-            url: Self.apiBaseURL.appendingPathComponent(path),
+            url: Self.apiBaseURL.appendingPathComponent(path.path),
             timeoutInterval: 10
         )
         request.httpMethod = "GET"
@@ -97,6 +98,39 @@ struct CommandCodeUsageProvider: UsageQuotaProviding {
             throw CommandCodeAPIError.invalidCredentials
         default:
             throw CommandCodeAPIError.unavailable
+        }
+    }
+}
+
+private enum CommandCodeRoute {
+    case credits
+    case subscriptions
+
+    var path: String {
+        switch self {
+        case .credits:
+            "/alpha/billing/credits"
+        case .subscriptions:
+            "/alpha/billing/subscriptions"
+        }
+    }
+}
+
+private enum CommandCodeEnvironment {
+    static let apiKey = "COMMAND_CODE_API_KEY"
+    static let home = "COMMAND_CODE_HOME"
+}
+
+private enum CommandCodeStatusNote {
+    case needsLogin
+    case unavailable
+
+    var text: String {
+        switch self {
+        case .needsLogin:
+            "run cmd login"
+        case .unavailable:
+            "command code usage unavailable"
         }
     }
 }
