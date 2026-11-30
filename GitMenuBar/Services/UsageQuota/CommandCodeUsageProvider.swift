@@ -21,22 +21,26 @@ struct CommandCodeUsageProvider: UsageQuotaProviding {
 
     func fetchSnapshot() async -> UsageQuotaSnapshot {
         guard let apiKey = resolveAPIKey() else {
-            return .unavailable(providerID: .commandCode, statusNote: "run cmd login")
+            return unavailable(CommandCodeStatusNote.needsLogin)
         }
         do {
-            let credits = try await fetch(path: CommandCodeRoute.credits, apiKey: apiKey)
-            guard var snapshot = CommandCodeUsageParsing.snapshot(fromCreditsData: credits) else {
-                return unavailable(CommandCodeStatusNote.unavailable)
-            }
-            if let subscriptions = try? await fetch(path: CommandCodeRoute.subscriptions, apiKey: apiKey) {
-                snapshot = CommandCodeUsageParsing.withPlanText(snapshot, subscriptionsData: subscriptions)
-            }
-            return snapshot
+            return try await readSnapshot(apiKey: apiKey)
         } catch CommandCodeAPIError.invalidCredentials {
             return unavailable(CommandCodeStatusNote.needsLogin)
         } catch {
             return unavailable(CommandCodeStatusNote.unavailable)
         }
+    }
+
+    private func readSnapshot(apiKey: String) async throws -> UsageQuotaSnapshot {
+        let credits = try await fetch(path: CommandCodeRoute.credits, apiKey: apiKey)
+        guard var snapshot = CommandCodeUsageParsing.snapshot(fromCreditsData: credits) else {
+            return unavailable(CommandCodeStatusNote.unavailable)
+        }
+        if let subscriptions = try? await fetch(path: CommandCodeRoute.subscriptions, apiKey: apiKey) {
+            snapshot = CommandCodeUsageParsing.withPlanText(snapshot, subscriptionsData: subscriptions)
+        }
+        return snapshot
     }
 
     private func unavailable(_ note: CommandCodeStatusNote) -> UsageQuotaSnapshot {
