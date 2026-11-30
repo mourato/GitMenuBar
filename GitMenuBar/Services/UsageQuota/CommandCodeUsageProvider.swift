@@ -66,12 +66,7 @@ struct CommandCodeUsageProvider: UsageQuotaProviding {
     }
 
     private func authPaths() -> [URL] {
-        var paths: [URL] = []
-        if let commandCodeHome = cleanedKey(environment[CommandCodeEnvironment.home]) {
-            paths.append(URL(fileURLWithPath: commandCodeHome).appendingPathComponent("auth.json"))
-        }
-        paths.append(homeDirectory.appendingPathComponent(".commandcode/auth.json"))
-        return paths
+        [homeDirectory.appendingPathComponent(".commandcode/auth.json")]
     }
 
     private func cleanedKey(_ raw: String?) -> String? {
@@ -122,7 +117,6 @@ private enum CommandCodeRoute {
 
 private enum CommandCodeEnvironment {
     static let apiKey = "COMMAND_CODE_API_KEY"
-    static let home = "COMMAND_CODE_HOME"
 }
 
 private enum CommandCodeStatusNote {

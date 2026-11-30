@@ -265,6 +265,23 @@ enum UsageQuotaPlanNaming {
         return cursorPlans[type.lowercased()] ?? display(type)
     }
 
+    static func commandCode(_ planId: String?) -> String? {
+        guard let id = planId?.trimmingCharacters(in: .whitespacesAndNewlines), !id.isEmpty else {
+            return nil
+        }
+        return commandCodePlans[id.lowercased()] ?? display(id)
+    }
+
+    private static let commandCodePlans = [
+        "individual-go": "Go",
+        "individual-goat": "GOAT",
+        "individual-pro": "Pro",
+        "individual-provider": "Provider",
+        "individual-max": "Max",
+        "individual-ultra": "Ultra",
+        "teams-pro": "Teams Pro"
+    ]
+
     private static let cursorPlans = [
         "enterprise": "Enterprise",
         "express": "Start",

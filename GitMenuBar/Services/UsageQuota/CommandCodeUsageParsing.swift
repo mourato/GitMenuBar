@@ -9,7 +9,7 @@ enum CommandCodeUsageParsing {
             displayName: UsageProviderID.commandCode.displayName,
             sessionWindow: window(payload.fiveHour, label: "5h", durationSeconds: 5 * 3600),
             weeklyWindow: window(payload.weekly, label: "7d", durationSeconds: 7 * 86400),
-            creditValueText: payload.monthlyCredits.map { String(format: "$%.2f left", $0) },
+            creditValueText: payload.monthlyCredits.map { String(format: "%.2f credits left", $0) },
             isAvailable: true,
             statusNote: "command code usage api"
         )
@@ -22,7 +22,7 @@ enum CommandCodeUsageParsing {
         else {
             return snapshot
         }
-        return snapshot.withPlanText(UsageQuotaPlanNaming.display(planId))
+        return snapshot.withPlanText(UsageQuotaPlanNaming.commandCode(planId))
     }
 
     private struct CreditsPayload {

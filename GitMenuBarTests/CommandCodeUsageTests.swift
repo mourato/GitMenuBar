@@ -34,7 +34,7 @@ final class CommandCodeUsageTests: XCTestCase {
         XCTAssertEqual(snapshot.sessionWindow?.resetAt, Date(timeIntervalSince1970: 1_796_058_231.413))
         XCTAssertEqual(snapshot.weeklyWindow?.remainingPercent, 80)
         XCTAssertEqual(snapshot.weeklyWindow?.label, "7d")
-        XCTAssertEqual(snapshot.creditValueText, "$66.97 left")
+        XCTAssertEqual(snapshot.creditValueText, "66.97 credits left")
         XCTAssertEqual(snapshot.statusNote, "command code usage api")
     }
 
@@ -64,7 +64,7 @@ final class CommandCodeUsageTests: XCTestCase {
             subscriptionsData: Data(Self.subscriptionsJSON.utf8)
         )
 
-        XCTAssertEqual(withPlan.planText, "Individual-goat")
+        XCTAssertEqual(withPlan.planText, "GOAT")
         XCTAssertEqual(withPlan.sessionWindow, base.sessionWindow)
     }
 
@@ -91,10 +91,10 @@ final class CommandCodeUsageTests: XCTestCase {
         XCTAssertEqual(recorder.values, ["/alpha/billing/credits", "/alpha/billing/subscriptions"])
         XCTAssertTrue(snapshot.isAvailable)
         XCTAssertEqual(snapshot.sessionWindow?.remainingPercent, 75)
-        XCTAssertEqual(snapshot.planText, "Individual-goat")
+        XCTAssertEqual(snapshot.planText, "GOAT")
     }
 
-    func testProviderPrefersEnvironmentKeyOverAuthFile() async {
+    func testProviderPrefersEnvironmentKeyOverAuthFile() async throws {
         let recorder = PromptCapture()
         let credits = Data(Self.creditsJSON.utf8)
         MockURLProtocol.requestHandler = { request in
@@ -102,18 +102,18 @@ final class CommandCodeUsageTests: XCTestCase {
             return try (makeMockHTTPResponse(for: request), credits)
         }
 
-        let provider = CommandCodeUsageProvider(
+        let provider = try CommandCodeUsageProvider(
             urlSession: makeMockedURLSession(),
             environment: ["COMMAND_CODE_API_KEY": "env_secret"],
-            homeDirectory: FileManager.default.temporaryDirectory
+            homeDirectory: makeTemporaryTestDirectory(testName: "CommandCodeEnvKey")
         )
         _ = await provider.fetchSnapshot()
 
         XCTAssertEqual(recorder.value, "Bearer env_secret")
     }
 
-    func testProviderReportsMissingLoginWithoutKey() async {
-        let snapshot = await makeProvider(home: FileManager.default.temporaryDirectory).fetchSnapshot()
+    func testProviderReportsMissingLoginWithoutKey() async throws {
+        let snapshot = try await makeProvider(home: makeTemporaryTestDirectory(testName: "CommandCodeNoKey")).fetchSnapshot()
 
         XCTAssertFalse(snapshot.isAvailable)
         XCTAssertEqual(snapshot.statusNote, "run cmd login")
