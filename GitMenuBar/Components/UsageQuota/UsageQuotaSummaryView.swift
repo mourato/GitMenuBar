@@ -206,6 +206,8 @@ struct ProviderIconView: View {
         switch providerID {
         case .claudeCode:
             .cloud
+        case .commandCode:
+            .terminal
         default:
             .sparkles
         }
@@ -215,7 +217,7 @@ struct ProviderIconView: View {
 @MainActor
 private enum ProviderIconRenderer {
     static func image(for providerID: UsageProviderID) -> NSImage? {
-        let resourceName = switch providerID {
+        let resourceName: String? = switch providerID {
         case .claudeCode:
             "ProviderIcon-claude-code"
         case .codex:
@@ -230,8 +232,11 @@ private enum ProviderIconRenderer {
             "ProviderIcon-antigravity"
         case .opencodeGo:
             "ProviderIcon-opencodego"
+        case .commandCode:
+            nil
         }
 
+        guard let resourceName else { return nil }
         return SVGIconLoader.image(resourceName: resourceName)
     }
 }

@@ -69,6 +69,12 @@ own ADR.
 - `GitMenuBar/Services/UsageQuota/CodexUsageParsing.swift`: Network, proxy, or unexpected response. ChatGPT may still have applied the reset.
 - `GitMenuBar/Services/UsageQuota/CodexUsageProvider.swift`: Redeems one reset credit. Each call is one user action: it sends a fresh idempotency key and retries only after a 401 (the server did not process that attempt).
 
+### Command Code quota source
+
+- `GitMenuBar/Services/UsageQuota/CommandCodeUsageProvider.swift`: Reads the CLI's own login instead of the Keychain: the API key lives in `~/.commandcode/auth.json` and `COMMAND_CODE_API_KEY` overrides it, so the provider never stores a second credential.
+- `GitMenuBar/Services/UsageQuota/CommandCodeUsageProvider.swift`: The quota readings come from undocumented `/alpha` routes that back the CLI's `/usage` overlay. Treat the provider as best effort: a rejected key and any non-2xx answer become `.unavailable` so the store keeps the last valid snapshot as stale instead of clearing it.
+- `GitMenuBar/Services/UsageQuota/CommandCodeUsageParsing.swift`: `credits.monthlyCredits` is the remaining balance for the period, not a total. The CLI derives depletion from `(planTotal − monthlyCredits) / planTotal`, and per-plan totals live in its own table, so this parser never recomputes a percent from it.
+
 ### Commit history ordering
 
 - `GitMenuBar/Pages/MainMenu/MainMenuSnapshotModel.swift`: A commit is "future" when it appears before the current HEAD in the history list, which happens after a reset backwards. This holds only while `commitHistory` is newest-first.
