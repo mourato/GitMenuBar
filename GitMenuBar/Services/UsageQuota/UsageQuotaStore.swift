@@ -60,6 +60,10 @@ final class UsageQuotaStore {
         didSet { updatePreference(AppPreferences.Keys.showOpenCodeGoUsageQuota, value: showOpenCodeGoUsageQuota, oldValue: oldValue) }
     }
 
+    var showCommandCodeUsageQuota: Bool {
+        didSet { updatePreference(AppPreferences.Keys.showCommandCodeUsageQuota, value: showCommandCodeUsageQuota, oldValue: oldValue) }
+    }
+
     typealias PricingLoader = @Sendable () async -> UsageQuotaModelsDevStore.PricingSource
 
     private let defaults: UserDefaults
@@ -128,7 +132,8 @@ final class UsageQuotaStore {
         providers: [any UsageQuotaProviding] = [
             ClaudeCodeUsageProvider(), CodexUsageProvider(),
             CursorUsageProvider(), OpenRouterUsageProvider(),
-            GeminiUsageProvider(), AntigravityUsageProvider(), OpenCodeGoUsageProvider()
+            GeminiUsageProvider(), AntigravityUsageProvider(), OpenCodeGoUsageProvider(),
+            CommandCodeUsageProvider()
         ],
         codexProvider: CodexUsageProvider = CodexUsageProvider(),
         now: @escaping () -> Date = Date.init,
@@ -150,6 +155,7 @@ final class UsageQuotaStore {
         showGeminiUsageQuota = defaults.object(forKey: AppPreferences.Keys.showGeminiUsageQuota) as? Bool ?? true
         showAntigravityUsageQuota = defaults.object(forKey: AppPreferences.Keys.showAntigravityUsageQuota) as? Bool ?? true
         showOpenCodeGoUsageQuota = defaults.object(forKey: AppPreferences.Keys.showOpenCodeGoUsageQuota) as? Bool ?? true
+        showCommandCodeUsageQuota = defaults.object(forKey: AppPreferences.Keys.showCommandCodeUsageQuota) as? Bool ?? true
         handlePreferenceChange(loadCachedOnly: true)
     }
 
@@ -313,6 +319,7 @@ final class UsageQuotaStore {
         case .gemini: showGeminiUsageQuota
         case .antigravity: showAntigravityUsageQuota
         case .opencodeGo: showOpenCodeGoUsageQuota
+        case .commandCode: showCommandCodeUsageQuota
         }
     }
 
@@ -325,6 +332,7 @@ final class UsageQuotaStore {
         case .gemini: showGeminiUsageQuota = isEnabled
         case .antigravity: showAntigravityUsageQuota = isEnabled
         case .opencodeGo: showOpenCodeGoUsageQuota = isEnabled
+        case .commandCode: showCommandCodeUsageQuota = isEnabled
         }
     }
 

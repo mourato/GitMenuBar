@@ -147,6 +147,7 @@ final class StatusBarController: NSObject {
             _ = usageQuotaStore.showGeminiUsageQuota
             _ = usageQuotaStore.showAntigravityUsageQuota
             _ = usageQuotaStore.showOpenCodeGoUsageQuota
+            _ = usageQuotaStore.showCommandCodeUsageQuota
             _ = usageQuotaPresentationPreferences.valueStyle
             _ = usageQuotaPresentationPreferences.meterStyle
             _ = usageQuotaPresentationPreferences.showsPace

@@ -9,6 +9,7 @@ enum UsageProviderID: String, Codable, CaseIterable, Hashable, Identifiable, Sen
     case gemini
     case antigravity
     case opencodeGo
+    case commandCode
 
     var id: String {
         rawValue
@@ -30,6 +31,8 @@ enum UsageProviderID: String, Codable, CaseIterable, Hashable, Identifiable, Sen
             "Antigravity"
         case .opencodeGo:
             "OpenCode Go"
+        case .commandCode:
+            "Command Code"
         }
     }
 
@@ -45,7 +48,7 @@ enum UsageProviderID: String, Codable, CaseIterable, Hashable, Identifiable, Sen
             Color(red: 0.26, green: 0.52, blue: 0.96)
         case .opencodeGo:
             Color(red: 59 / 255, green: 130 / 255, blue: 246 / 255)
-        case .cursor, .openrouter:
+        case .cursor, .openrouter, .commandCode:
             Color(nsColor: .labelColor)
         }
     }

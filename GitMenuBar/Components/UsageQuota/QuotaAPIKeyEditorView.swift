@@ -89,7 +89,7 @@ struct QuotaAPIKeyEditorView: View {
             "OPENCODE_API_KEY, saved in Keychain"
         case .openrouter:
             "OpenRouter key, saved in Keychain"
-        case .claudeCode, .codex, .cursor, .gemini, .antigravity:
+        case .claudeCode, .codex, .cursor, .gemini, .antigravity, .commandCode:
             "API key, saved in Keychain"
         }
     }

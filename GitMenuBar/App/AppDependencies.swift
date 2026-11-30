@@ -42,7 +42,8 @@ final class AppDependencies {
             OpenRouterUsageProvider(keyStore: aiKeychainStore),
             GeminiUsageProvider(),
             AntigravityUsageProvider(),
-            OpenCodeGoUsageProvider(keyStore: aiKeychainStore)
+            OpenCodeGoUsageProvider(keyStore: aiKeychainStore),
+            CommandCodeUsageProvider()
         ])
         repositorySelectionCoordinator = RepositorySelectionCoordinator(
             gitManager: gitManager,

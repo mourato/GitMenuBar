@@ -251,7 +251,8 @@ struct UsageQuotaSettingsSection: View {
             OpenRouterUsageProvider(keyStore: credentialStore),
             GeminiUsageProvider(),
             AntigravityUsageProvider(),
-            OpenCodeGoUsageProvider(keyStore: credentialStore)
+            OpenCodeGoUsageProvider(keyStore: credentialStore),
+            CommandCodeUsageProvider()
         ]
 
         Form {

@@ -84,7 +84,7 @@ struct AIProviderCredentialID: Codable, Equatable, Hashable, Sendable, CustomStr
             self = .opencodego
         case .openrouter:
             self = .openrouter
-        case .claudeCode, .codex, .cursor, .gemini, .antigravity:
+        case .claudeCode, .codex, .cursor, .gemini, .antigravity, .commandCode:
             return nil
         }
     }
