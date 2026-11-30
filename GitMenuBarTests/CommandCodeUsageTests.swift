@@ -74,6 +74,16 @@ final class CommandCodeUsageTests: XCTestCase {
         XCTAssertNil(CommandCodeUsageParsing.withPlanText(base, subscriptionsData: Data("{}".utf8)).planText)
     }
 
+    func testPlanTextMapsLegacyPlanIds() throws {
+        let base = try XCTUnwrap(CommandCodeUsageParsing.snapshot(fromCreditsData: Data(Self.creditsJSON.utf8)))
+        let json = """
+        {"success":true,"data":{"id":"sub_1","status":"active","planId":"individual-go-v1"}}
+        """
+        let withPlan = CommandCodeUsageParsing.withPlanText(base, subscriptionsData: Data(json.utf8))
+
+        XCTAssertEqual(withPlan.planText, "Go")
+    }
+
     func testProviderReadsAuthFileAndBuildsSnapshot() async throws {
         let home = try makeAuthHome(testName: "CommandCodeAuth", key: "cc_secret")
         let recorder = PromptListCapture()

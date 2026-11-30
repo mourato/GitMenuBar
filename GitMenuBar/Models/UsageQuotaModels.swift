@@ -274,8 +274,10 @@ enum UsageQuotaPlanNaming {
 
     private static let commandCodePlans = [
         "individual-go": "Go",
+        "individual-go-v1": "Go",
         "individual-goat": "GOAT",
         "individual-pro": "Pro",
+        "individual-pro-v1": "Pro",
         "individual-provider": "Provider",
         "individual-max": "Max",
         "individual-ultra": "Ultra",
