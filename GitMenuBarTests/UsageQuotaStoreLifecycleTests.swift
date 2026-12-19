@@ -399,7 +399,7 @@ final class UsageQuotaStoreLifecycleTests: XCTestCase {
     }
 
     private func makeStore(
-        provider: any UsageQuotaProviding, // justified: Swift protocol existential, not an unchecked type escape.
+        provider: some UsageQuotaProviding,
         now: @escaping () -> Date = Date.init,
         pricingLoader: @escaping UsageQuotaStore.PricingLoader = { .bundled },
         track: Bool = true
