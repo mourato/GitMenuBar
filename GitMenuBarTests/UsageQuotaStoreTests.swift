@@ -226,11 +226,12 @@ final class UsageQuotaStoreTests: XCTestCase {
             defaults: defaults,
             snapshotStore: snapshotStore,
             providers: [provider],
+            providerTimeout: 0.1,
             pricingLoader: { .bundled }, homeDirectory: testHomeDirectory
         )
         store.showAIUsageQuotas = true
 
-        await waitUntil(timeout: 10) {
+        await waitUntil {
             store.snapshots.contains { $0.statusNote == "refresh timed out" }
         }
 

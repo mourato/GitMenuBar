@@ -70,6 +70,7 @@ final class UsageQuotaStore {
     private let snapshotStore: UsageQuotaSnapshotStore
     private let providers: [any UsageQuotaProviding]
     private let codexProvider: CodexUsageProvider
+    private let providerTimeout: TimeInterval
     private let now: () -> Date
     private let pricingLoader: PricingLoader
     private let homeDirectory: URL
@@ -136,6 +137,7 @@ final class UsageQuotaStore {
             CommandCodeUsageProvider()
         ],
         codexProvider: CodexUsageProvider = CodexUsageProvider(),
+        providerTimeout: TimeInterval = Constants.providerTimeout,
         now: @escaping () -> Date = Date.init,
         pricingLoader: @escaping PricingLoader = { await UsageQuotaModelsDevStore.shared.loadOrFetch() },
         homeDirectory: URL = FileManager.default.homeDirectoryForCurrentUser
@@ -144,6 +146,7 @@ final class UsageQuotaStore {
         self.snapshotStore = snapshotStore
         self.providers = providers
         self.codexProvider = codexProvider
+        self.providerTimeout = providerTimeout
         self.now = now
         self.pricingLoader = pricingLoader
         self.homeDirectory = homeDirectory
@@ -192,9 +195,11 @@ final class UsageQuotaStore {
             return
         }
 
+        let providerTimeout = providerTimeout
         refreshTask = trackPendingTask { [weak self] in
             await Self.runRefreshLoop(
                 initialProviders: activeProviders,
+                providerTimeout: providerTimeout,
                 reconcile: { [weak self] newlyFetched, accumulated, fetchedIDs in
                     self?.reconcileFetchStep(
                         newlyFetched: newlyFetched,
@@ -212,6 +217,7 @@ final class UsageQuotaStore {
 
     private static func runRefreshLoop(
         initialProviders: [any UsageQuotaProviding],
+        providerTimeout: TimeInterval,
         reconcile: ([UsageQuotaSnapshot], [UsageQuotaSnapshot], Set<UsageProviderID>) -> ReconciliationStepAction?,
         finalize: ([UsageQuotaSnapshot]) -> Void
     ) async {
@@ -224,7 +230,7 @@ final class UsageQuotaStore {
 
         while !providersToFetch.isEmpty {
             fetchedProviderIDs.formUnion(providersToFetch.map(\.id))
-            let newlyFetched = await fetchSnapshots(for: providersToFetch)
+            let newlyFetched = await fetchSnapshots(for: providersToFetch, providerTimeout: providerTimeout)
 
             guard let action = reconcile(newlyFetched, accumulatedSnapshots, fetchedProviderIDs) else {
                 return
@@ -388,11 +394,14 @@ final class UsageQuotaStore {
         refreshCostEstimates()
     }
 
-    private static func fetchSnapshots(for providers: [any UsageQuotaProviding]) async -> [UsageQuotaSnapshot] {
+    private static func fetchSnapshots(
+        for providers: [any UsageQuotaProviding],
+        providerTimeout: TimeInterval
+    ) async -> [UsageQuotaSnapshot] {
         await withTaskGroup(of: UsageQuotaSnapshot.self, returning: [UsageQuotaSnapshot].self) { group in
             for provider in providers {
                 group.addTask {
-                    await Self.fetchWithTimeout(provider: provider, timeout: Constants.providerTimeout)
+                    await Self.fetchWithTimeout(provider: provider, timeout: providerTimeout)
                 }
             }
 
