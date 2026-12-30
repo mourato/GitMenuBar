@@ -32,4 +32,4 @@ Also watch memory delta on window open, working-tree cache size after parse, and
 
 ## Follows global performance
 
-`performance` owns claim binding, baselines, workload parity, and bounded claims; deep Instruments sessions stay here. Related: global `study-reference-apps` with `docs/agents/reference-apps.md`, delivery gates → global `ship`.
+`performance` owns claim binding, baselines, workload parity, and bounded claims; deep Instruments sessions stay here. Related: `docs/agents/reference-apps.md` for reference apps, delivery gates → global `ship`.
