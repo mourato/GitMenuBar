@@ -8,12 +8,12 @@ GitMenuBar is a native macOS menu bar app for day-to-day Git workflows.
 
 ## Command Surface
 
-`make validate` delegates to `agent-check`; `make validate-lane` supports `VALIDATE_BASE` (default merge-base `origin/main HEAD`) and `VALIDATE_TARGET=test-focused TEST_FILTER=...`. Run root: ignored `.xcode-build/validate-lane.*`; watch `Build/` and remove run root. Focused tests: `make test-focused TEST_FILTER='GitMenuBarTests/Name'`; UI: `make check-preview`; pre-merge: `make lint` and `make test`.
+`make validate` is the publication gate: full `make lint`, the Debug build, then the whole test suite, stopping at the first failure. `scripts/validate-tests.sh` owns the rules for skipping tests (`--help` lists them). `make validate-lane` supports `VALIDATE_BASE` (default merge-base `origin/main HEAD`) and `VALIDATE_TARGET=test-focused TEST_FILTER=...`. Run root: ignored `.xcode-build/validate-lane.*`; watch `Build/` and remove run root. Focused tests: `make test-focused TEST_FILTER='GitMenuBarTests/Name'`; UI: `make check-preview`; pre-merge: `make lint` and `make test`.
 
 The Swift 6.4 toolchain and concurrency baseline is documented in
 [`docs/adr/0007-swift-6-4-agent-baseline.md`](../../docs/adr/0007-swift-6-4-agent-baseline.md).
 `make agent-check` is fast changed-scope feedback; full lint/build/test are the
-merge gate.
+merge gate, and `make validate` runs them.
 
 ## UI invariants
 
@@ -66,7 +66,8 @@ Invalid options exit with status 2 before invoking Xcode.
 
 `make test-runner` runs `scripts/test-runner-tests.sh`, a fast stub-based regression
 harness that verifies runner options, phase exit codes, log retention, and artifact isolation
-without launching Xcode.
+without launching Xcode. `make test-validate` does the same for the `make validate` gate
+with `scripts/validate-tests-tests.sh`.
 
 Each test execution allocates an authoritative unique per-run directory under
 `.xcode-build-tests/test-run.XXXXXX` (or `$TMPDIR` if unavailable), preserving:

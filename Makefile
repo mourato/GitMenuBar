@@ -1,4 +1,4 @@
-.PHONY: help build build-release runtime-smoke test test-focused test-runner lint test-hygiene lint-changed lint-swift lint-fix check-preview agent-check validate validate-lane validate-lane-command validate-release-touch guidance-check install-app dmg setup-self-signed-cert clean setup
+.PHONY: help build build-release runtime-smoke test test-focused test-runner test-validate lint test-hygiene lint-changed lint-swift lint-fix check-preview agent-check validate validate-lane validate-lane-command validate-release-touch guidance-check install-app dmg setup-self-signed-cert clean setup
 
 PROJECT_DIR := $(shell pwd)
 AGENT_CONFIG_HOME ?= $(HOME)/.agents
@@ -18,12 +18,13 @@ help:
 	@echo "make test          Run XCTest suite (TEST_FILTER=... for one target)"
 	@echo "make test-focused  Run one XCTest target (TEST_FILTER=... required)"
 	@echo "make test-runner   Run test runner regression harness"
+	@echo "make test-validate Run validate gate regression harness"
 	@echo "make lint          Run SwiftFormat/SwiftLint checks"
 	@echo "make lint-changed  Lint only files changed since HEAD"
 	@echo "make lint-fix      Auto-fix format/lint issues"
 	@echo "make check-preview Check changed UI files for SwiftUI preview coverage"
 	@echo "make agent-check   Lint changed Swift files and build Debug app"
-	@echo "make validate      Canonical changed-surface validation"
+	@echo "make validate      Publication gate: full lint, Debug build, tests"
 	@echo "make validate-lane Run target through the global baseline/artifact gate"
 	@echo "make validate-release-touch Flag preview/doubles touch needing Release build"
 	@echo "make guidance-check Validate agent guidance, plans, and skill references"
@@ -52,6 +53,9 @@ test-focused:
 test-runner:
 	@./scripts/test-runner-tests.sh
 
+test-validate:
+	@./scripts/validate-tests-tests.sh
+
 TEST_HYGIENE := $(or $(AGENT_CONFIG_HOME),$(HOME)/.agents)/skills/test-hygiene/scripts/check-swift-tests.py
 
 test-hygiene:
@@ -77,7 +81,10 @@ check-preview:
 
 agent-check: lint-changed build
 
-validate: agent-check
+validate:
+	@$(MAKE) --no-print-directory lint
+	@$(MAKE) --no-print-directory build
+	@TEST_PARALLEL="$(TEST_PARALLEL)" TEST_WORKERS="$(TEST_WORKERS)" ./scripts/validate-tests.sh
 
 validate-lane:
 	@set -eu; \
