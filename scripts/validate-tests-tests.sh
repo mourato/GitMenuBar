@@ -14,8 +14,15 @@ unset TEST_FILTER TEST_PARALLEL TEST_WORKERS VALIDATE_DERIVED_DATA_PATH
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_PREFIX
 
 HYGIENE_DIR="${AGENT_CONFIG_HOME}/skills/test-hygiene/scripts"
-mkdir -p "${HYGIENE_DIR}" "${REPO}/scripts" "${REPO}/docs" "${REPO}/GitMenuBar"
-: >"${HYGIENE_DIR}/check-swift-tests.py"
+mkdir -p "${HYGIENE_DIR}" "${REPO}/scripts" "${REPO}/docs" "${REPO}/GitMenuBar" "${REPO}/GitMenuBarTests"
+cat >"${HYGIENE_DIR}/check-swift-tests.py" <<'STUB'
+import os
+import sys
+
+with open(os.environ["RUNS"], "a") as runs:
+    runs.write("hygiene\n")
+sys.exit(1 if os.environ.get("STUB_FAIL") == "hygiene" else 0)
+STUB
 cp "${PROJECT_ROOT}/Makefile" "${REPO}/"
 cp "${PROJECT_ROOT}/scripts/validate-tests.sh" "${PROJECT_ROOT}/scripts/changed-swift-files.sh" "${REPO}/scripts/"
 
@@ -45,6 +52,7 @@ git config commit.gpgsign false
 git config user.email fixture@example.com
 git config user.name Fixture
 echo 'let app = 1' >GitMenuBar/App.swift
+echo 'let test = 1' >GitMenuBarTests/AppTests.swift
 echo guide >docs/guide.md
 git add -A
 git commit -qm base
@@ -133,6 +141,29 @@ expect 'unstaged app change runs' "${SUITE}" 0 "${GATE}"
 git add -A
 expect 'staged app change runs' "${SUITE}" 0 "${GATE}"
 
+for path in GitMenuBar/App.swift GitMenuBarTests/AppTests.swift; do
+    reset_repo
+    echo change >>"${path}"
+    git add "${path}"
+    git restore --source=HEAD --worktree "${path}"
+    echo change >>docs/guide.md
+    [[ "$(git status --porcelain -- "${path}")" == "MM ${path}" ]]
+    expect "${path} changed only in the index runs" "${SUITE}" 0 "${GATE}"
+done
+
+reset_repo
+echo new >GitMenuBar/New.swift
+git add GitMenuBar/New.swift
+rm GitMenuBar/New.swift
+echo change >>docs/guide.md
+[[ "$(git status --porcelain -- GitMenuBar/New.swift)" == 'AD GitMenuBar/New.swift' ]]
+expect 'new app file only in the index runs' "${SUITE}" 0 "${GATE}"
+
+reset_repo
+echo change >>docs/guide.md
+git add docs/guide.md
+expect 'staged doc is skipped' '' 0 "${GATE}"
+
 reset_repo
 echo change >>GitMenuBar/App.swift
 git commit -qam app
@@ -167,11 +198,15 @@ REAL_GIT="$(command -v git)"
 export REAL_GIT
 cat >"${HARNESS_TMP}/bin/git" <<'STUB'
 #!/bin/bash
-[[ "$1" != "${FAIL_GIT}" ]] || exit 128
+call="$1"
+for arg in "$@"; do
+    [[ "${arg}" != --cached ]] || call="$1 --cached"
+done
+[[ "${call}" != "${FAIL_GIT}" ]] || exit 128
 exec "${REAL_GIT}" "$@"
 STUB
 chmod +x "${HARNESS_TMP}/bin/git"
-for command in diff ls-files; do
+for command in diff 'diff --cached' ls-files; do
     for path in docs/guide.md GitMenuBar/App.swift; do
         reset_repo
         echo change >>"${path}"
@@ -180,7 +215,7 @@ for command in diff ls-files; do
     done
 done
 
-LINT_AND_BUILD='lint,build --configuration Debug'
+LINT_AND_BUILD='hygiene,lint,build --configuration Debug'
 reset_repo
 expect 'make validate runs lint, build, tests' "${LINT_AND_BUILD},${SUITE}" 0 make validate
 expect 'make -j validate keeps the order' "${LINT_AND_BUILD},${SUITE}" 0 \
@@ -190,8 +225,12 @@ expect 'make validate TEST_FILTER= does not narrow the suite' "${LINT_AND_BUILD}
 expect 'make validate passes the runner settings' \
     "${LINT_AND_BUILD},suite filter= data=/tmp/a b parallel=NO workers=3" 0 \
     env VALIDATE_DERIVED_DATA_PATH='/tmp/a b' make validate TEST_PARALLEL=NO TEST_WORKERS=3
-expect 'failing lint stops make validate' lint 2 env STUB_FAIL=lint make -j4 validate
-expect 'failing build stops make validate' "${LINT_AND_BUILD}" 2 env STUB_FAIL=build make -j4 validate
+expect 'failing test-hygiene stops make validate' hygiene,lint 2 \
+    env STUB_FAIL=hygiene STUB_LINT_DELAY=1 make -j4 validate
+expect 'failing lint stops make validate' hygiene,lint 2 \
+    env STUB_FAIL=lint STUB_LINT_DELAY=1 make -j4 validate
+expect 'failing build stops make validate' "${LINT_AND_BUILD}" 2 \
+    env STUB_FAIL=build STUB_LINT_DELAY=1 make -j4 validate
 expect 'failing suite fails make validate' "${LINT_AND_BUILD},${SUITE}" 2 env STUB_FAIL=suite make validate
 echo change >>GitMenuBar/App.swift
 expect 'make agent-check lints changed files and builds, without tests' \

@@ -16,9 +16,12 @@ with origin/main: commits, staged, unstaged, and untracked files.
               or .github/, or is LICENSE or a root-level .md file.
   Full suite  Any other path, no changes at all, or no merge-base.
 
+Git-ignored files do not count as changes.
+
 TEST_FILTER is ignored: the gate never runs part of the suite.
 VALIDATE_DERIVED_DATA_PATH, TEST_PARALLEL, and TEST_WORKERS reach
-scripts/run-tests-xcode.sh. A failed Git command fails the gate.
+scripts/run-tests-xcode.sh. Without a merge-base the full suite
+runs; if listing the changes fails, the gate fails.
 USAGE
 }
 
@@ -52,6 +55,7 @@ if BASE="$(git merge-base origin/main HEAD 2>/dev/null)"; then
     paths_file="$(mktemp "${TMPDIR:-/tmp}/validate-tests.XXXXXX")"
     trap 'rm -f "${paths_file}"' EXIT
     git diff --name-only --no-renames -z "${BASE}" -- >"${paths_file}"
+    git diff --cached --name-only --no-renames -z "${BASE}" -- >>"${paths_file}"
     git ls-files --others --exclude-standard -z >>"${paths_file}"
 
     if [[ ! -s "${paths_file}" ]]; then
