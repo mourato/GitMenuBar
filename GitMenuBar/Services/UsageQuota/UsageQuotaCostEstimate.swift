@@ -327,9 +327,11 @@ enum UsageQuotaCostScanner {
             else { continue }
             files.append(ScannedFile(url: url, modified: date, size: values.fileSize ?? 0))
         }
-        return Array(files
-            .sorted { $0.modified > $1.modified }
-            .prefix(Constants.maxFilesPerRoot))
+        return Array(
+            files
+                .sorted { $0.modified > $1.modified }
+                .prefix(Constants.maxFilesPerRoot)
+        )
     }
 
     private static func isoFormatter(withFractional: Bool) -> ISO8601DateFormatter {

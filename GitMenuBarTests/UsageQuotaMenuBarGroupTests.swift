@@ -130,8 +130,10 @@ final class UsageQuotaMenuBarGroupTests: XCTestCase {
             isAvailable: true
         )
 
-        let group = try XCTUnwrap(UsageQuotaMenuPresentation.groups(snapshots: [snapshot], preferences: preferences)
-            .first { $0.providerID == .antigravity })
+        let group = try XCTUnwrap(
+            UsageQuotaMenuPresentation.groups(snapshots: [snapshot], preferences: preferences)
+                .first { $0.providerID == .antigravity }
+        )
         XCTAssertEqual(group.fractions, [0.45])
     }
 

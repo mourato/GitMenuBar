@@ -98,7 +98,8 @@ extension GitBranchService {
 
         if deleteLocal {
             guard featureBranch != currentBranch, featureBranch != defaultBranchName else {
-                return .failure(GitOperationError.invalidState("Cannot delete the current or default branch."
+                return .failure(GitOperationError.invalidState(
+                    "Cannot delete the current or default branch."
                 ))
             }
 
@@ -106,7 +107,8 @@ extension GitBranchService {
                 self.executeGitCommand(in: repositoryPath, args: ["branch", "--delete", featureBranch])
             }
             guard !localResult.failure else {
-                return .failure(GitOperationError.commandFailed("Failed to delete local branch '\(featureBranch)': \(localResult.output)"
+                return .failure(GitOperationError.commandFailed(
+                    "Failed to delete local branch '\(featureBranch)': \(localResult.output)"
                 ))
             }
             didDeleteLocal = !localResult.failure
@@ -120,7 +122,8 @@ extension GitBranchService {
                 )
             }
             guard !remoteResult.failure else {
-                return .failure(GitOperationError.commandFailed("Failed to delete remote branch '\(featureBranch)': \(remoteResult.output)"
+                return .failure(GitOperationError.commandFailed(
+                    "Failed to delete remote branch '\(featureBranch)': \(remoteResult.output)"
                 ))
             }
             didDeleteRemote = !remoteResult.failure
