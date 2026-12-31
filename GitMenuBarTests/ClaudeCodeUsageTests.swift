@@ -346,7 +346,7 @@ final class ClaudeCodeUsageTests: XCTestCase {
     @MainActor
     func testMenuBarGroupsIncludeModelWindows() throws {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: "TestGroupsModels-\(UUID().uuidString)"))
-        let preferences = UsageQuotaPresentationPreferences(defaults: defaults)
+        let preferences = UsageQuotaPresentationPreferences(defaults: defaults, keyStore: InMemoryAIAPIKeyStore())
         let snapshot = UsageQuotaSnapshot(
             providerID: .claudeCode,
             displayName: "Claude Code",
@@ -379,7 +379,7 @@ final class ClaudeCodeUsageTests: XCTestCase {
     @MainActor
     func testMenuBarGroupsRespectMarkOnlySelection() throws {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: "TestGroupsMarkOnly-\(UUID().uuidString)"))
-        let preferences = UsageQuotaPresentationPreferences(defaults: defaults)
+        let preferences = UsageQuotaPresentationPreferences(defaults: defaults, keyStore: InMemoryAIAPIKeyStore())
         preferences.setSelectedMetrics([], for: .claudeCode)
         let snapshot = UsageQuotaSnapshot(
             providerID: .claudeCode,

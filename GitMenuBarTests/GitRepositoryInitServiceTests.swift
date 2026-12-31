@@ -9,6 +9,7 @@ final class GitRepositoryInitServiceTests: XCTestCase {
         XCTAssertFalse(service.isGitRepository(at: directory.path))
         XCTAssertTrue(service.initializeRepository(at: directory.path))
         XCTAssertTrue(service.isGitRepository(at: directory.path))
+        try isolateRepositoryFromHostGitConfig(directory)
         try runGit(["config", "user.name", "Test"], in: directory)
         try runGit(["config", "user.email", "test@example.com"], in: directory)
         try "initial\n".write(to: directory.appendingPathComponent("file.txt"), atomically: true, encoding: .utf8)

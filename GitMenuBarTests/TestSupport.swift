@@ -175,6 +175,11 @@ func runGit(_ args: [String], in directory: URL, environment: [String: String]? 
     return output
 }
 
+func isolateRepositoryFromHostGitConfig(_ repositoryURL: URL) throws {
+    try runGit(["config", "--local", "core.hooksPath", "/dev/null"], in: repositoryURL)
+    try runGit(["config", "--local", "commit.gpgSign", "false"], in: repositoryURL)
+}
+
 @MainActor
 private final class ObservedConditionWatcher {
     private let condition: @MainActor () -> Bool
@@ -249,6 +254,7 @@ extension XCTestCase {
         let tempRoot = try makeTemporaryTestDirectory(testName: testName)
 
         try runGit(["init", "-b", "main"], in: tempRoot)
+        try isolateRepositoryFromHostGitConfig(tempRoot)
         try runGit(["config", "user.email", "test@example.com"], in: tempRoot)
         try runGit(["config", "user.name", "GitMenuBar Tests"], in: tempRoot)
 
