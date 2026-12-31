@@ -20,12 +20,12 @@ final class UsageQuotaPresentationPreferencesTests: XCTestCase {
     }
 
     func testPersistsDisplayAndProviderOrder() {
-        let preferences = UsageQuotaPresentationPreferences(defaults: defaults)
+        let preferences = UsageQuotaPresentationPreferences(defaults: defaults, keyStore: InMemoryAIAPIKeyStore())
         preferences.meterStyle = .bars
         preferences.valueStyle = .used
         preferences.moveProvider(.cursor, by: -2)
 
-        let restored = UsageQuotaPresentationPreferences(defaults: defaults)
+        let restored = UsageQuotaPresentationPreferences(defaults: defaults, keyStore: InMemoryAIAPIKeyStore())
 
         XCTAssertEqual(restored.meterStyle, .bars)
         XCTAssertEqual(restored.valueStyle, .used)
@@ -33,7 +33,7 @@ final class UsageQuotaPresentationPreferencesTests: XCTestCase {
     }
 
     func testMoveProviderOntoTargetTakesTargetSlot() {
-        let preferences = UsageQuotaPresentationPreferences(defaults: defaults)
+        let preferences = UsageQuotaPresentationPreferences(defaults: defaults, keyStore: InMemoryAIAPIKeyStore())
         let initial = preferences.orderedProviderIDs
 
         preferences.moveProvider(initial[0], to: initial[2])
@@ -44,7 +44,7 @@ final class UsageQuotaPresentationPreferencesTests: XCTestCase {
     }
 
     func testMoveProviderFromOffsetsToDestinationMatchesOnMove() {
-        let preferences = UsageQuotaPresentationPreferences(defaults: defaults)
+        let preferences = UsageQuotaPresentationPreferences(defaults: defaults, keyStore: InMemoryAIAPIKeyStore())
         let initial = preferences.orderedProviderIDs
         XCTAssertEqual(initial.count, UsageProviderID.allCases.count)
 
@@ -53,15 +53,15 @@ final class UsageQuotaPresentationPreferencesTests: XCTestCase {
         let expected = Array(initial.dropFirst()) + [initial[0]]
         XCTAssertEqual(preferences.orderedProviderIDs, expected)
 
-        let restored = UsageQuotaPresentationPreferences(defaults: defaults)
+        let restored = UsageQuotaPresentationPreferences(defaults: defaults, keyStore: InMemoryAIAPIKeyStore())
         XCTAssertEqual(restored.orderedProviderIDs, expected)
     }
 
     func testPersistsCircularMeterStyle() {
-        let preferences = UsageQuotaPresentationPreferences(defaults: defaults)
+        let preferences = UsageQuotaPresentationPreferences(defaults: defaults, keyStore: InMemoryAIAPIKeyStore())
         preferences.meterStyle = .circular
 
-        let restored = UsageQuotaPresentationPreferences(defaults: defaults)
+        let restored = UsageQuotaPresentationPreferences(defaults: defaults, keyStore: InMemoryAIAPIKeyStore())
 
         XCTAssertEqual(restored.meterStyle, .circular)
     }
@@ -118,25 +118,25 @@ final class UsageQuotaPresentationPreferencesTests: XCTestCase {
     }
 
     func testPersistsMenuBarVisibility() {
-        let preferences = UsageQuotaPresentationPreferences(defaults: defaults)
+        let preferences = UsageQuotaPresentationPreferences(defaults: defaults, keyStore: InMemoryAIAPIKeyStore())
         preferences.menuBarVisibility = .menuOnly
 
-        let restored = UsageQuotaPresentationPreferences(defaults: defaults)
+        let restored = UsageQuotaPresentationPreferences(defaults: defaults, keyStore: InMemoryAIAPIKeyStore())
 
         XCTAssertEqual(restored.menuBarVisibility, .menuOnly)
     }
 
     func testPersistsAtMostTwoSelectedMetrics() {
-        let preferences = UsageQuotaPresentationPreferences(defaults: defaults)
+        let preferences = UsageQuotaPresentationPreferences(defaults: defaults, keyStore: InMemoryAIAPIKeyStore())
         preferences.setSelectedMetrics([.credits, .weekly, .session], for: .codex)
 
-        let restored = UsageQuotaPresentationPreferences(defaults: defaults)
+        let restored = UsageQuotaPresentationPreferences(defaults: defaults, keyStore: InMemoryAIAPIKeyStore())
 
         XCTAssertEqual(restored.selectedMetrics(for: .codex), [.credits, .weekly])
     }
 
     func testSettingPrimaryMetricKeepsDifferentSecondaryMetric() {
-        let preferences = UsageQuotaPresentationPreferences(defaults: defaults)
+        let preferences = UsageQuotaPresentationPreferences(defaults: defaults, keyStore: InMemoryAIAPIKeyStore())
         preferences.setSelectedMetrics([.session, .weekly], for: .codex)
 
         preferences.setPrimaryMetric(.credits, for: .codex)
@@ -145,7 +145,7 @@ final class UsageQuotaPresentationPreferencesTests: XCTestCase {
     }
 
     func testSettingPrimaryMetricEqualToSecondaryDropsSecondary() {
-        let preferences = UsageQuotaPresentationPreferences(defaults: defaults)
+        let preferences = UsageQuotaPresentationPreferences(defaults: defaults, keyStore: InMemoryAIAPIKeyStore())
         preferences.setSelectedMetrics([.session, .weekly], for: .codex)
 
         preferences.setPrimaryMetric(.weekly, for: .codex)
@@ -154,7 +154,7 @@ final class UsageQuotaPresentationPreferencesTests: XCTestCase {
     }
 
     func testSettingSecondaryMetricToNilLeavesOneMetric() {
-        let preferences = UsageQuotaPresentationPreferences(defaults: defaults)
+        let preferences = UsageQuotaPresentationPreferences(defaults: defaults, keyStore: InMemoryAIAPIKeyStore())
         preferences.setSelectedMetrics([.session, .weekly], for: .codex)
 
         preferences.setSecondaryMetric(nil, for: .codex)
@@ -163,7 +163,7 @@ final class UsageQuotaPresentationPreferencesTests: XCTestCase {
     }
 
     func testSettingSecondaryMetricEqualToPrimaryIsIgnored() {
-        let preferences = UsageQuotaPresentationPreferences(defaults: defaults)
+        let preferences = UsageQuotaPresentationPreferences(defaults: defaults, keyStore: InMemoryAIAPIKeyStore())
         preferences.setSelectedMetrics([.session, .weekly], for: .codex)
 
         preferences.setSecondaryMetric(.session, for: .codex)
@@ -172,17 +172,17 @@ final class UsageQuotaPresentationPreferencesTests: XCTestCase {
     }
 
     func testPrimaryAndSecondaryMetricsPersist() {
-        let preferences = UsageQuotaPresentationPreferences(defaults: defaults)
+        let preferences = UsageQuotaPresentationPreferences(defaults: defaults, keyStore: InMemoryAIAPIKeyStore())
         preferences.setPrimaryMetric(.credits, for: .codex)
         preferences.setSecondaryMetric(.monthly, for: .codex)
 
-        let restored = UsageQuotaPresentationPreferences(defaults: defaults)
+        let restored = UsageQuotaPresentationPreferences(defaults: defaults, keyStore: InMemoryAIAPIKeyStore())
 
         XCTAssertEqual(restored.selectedMetrics(for: .codex), [.credits, .monthly])
     }
 
     func testBarMarkerDefaults() {
-        let preferences = UsageQuotaPresentationPreferences(defaults: defaults)
+        let preferences = UsageQuotaPresentationPreferences(defaults: defaults, keyStore: InMemoryAIAPIKeyStore())
 
         XCTAssertEqual(preferences.sessionWarningThresholds, [50, 80])
         XCTAssertEqual(preferences.weeklyWarningThresholds, [50, 80])
@@ -192,14 +192,14 @@ final class UsageQuotaPresentationPreferencesTests: XCTestCase {
     }
 
     func testPersistsBarMarkerPreferences() {
-        let preferences = UsageQuotaPresentationPreferences(defaults: defaults)
+        let preferences = UsageQuotaPresentationPreferences(defaults: defaults, keyStore: InMemoryAIAPIKeyStore())
         preferences.sessionWarningThresholds = [30, 90]
         preferences.weeklyWarningThresholds = [60]
         preferences.workdaysPerWeek = 3
         preferences.workdayTickAppearance = .hidden
         preferences.showsPace = false
 
-        let restored = UsageQuotaPresentationPreferences(defaults: defaults)
+        let restored = UsageQuotaPresentationPreferences(defaults: defaults, keyStore: InMemoryAIAPIKeyStore())
 
         XCTAssertEqual(restored.sessionWarningThresholds, [30, 90])
         XCTAssertEqual(restored.weeklyWarningThresholds, [60])
@@ -209,7 +209,7 @@ final class UsageQuotaPresentationPreferencesTests: XCTestCase {
     }
 
     func testWarningThresholdsAreValidated() {
-        let preferences = UsageQuotaPresentationPreferences(defaults: defaults)
+        let preferences = UsageQuotaPresentationPreferences(defaults: defaults, keyStore: InMemoryAIAPIKeyStore())
         preferences.setSessionWarningThresholds([90, 0, 200, 90])
 
         XCTAssertEqual(preferences.sessionWarningThresholds, [1, 90, 99])
@@ -217,15 +217,15 @@ final class UsageQuotaPresentationPreferencesTests: XCTestCase {
         preferences.setWeeklyWarningThresholds([])
 
         XCTAssertEqual(preferences.weeklyWarningThresholds, [])
-        XCTAssertEqual(UsageQuotaPresentationPreferences(defaults: defaults).weeklyWarningThresholds, [])
+        XCTAssertEqual(UsageQuotaPresentationPreferences(defaults: defaults, keyStore: InMemoryAIAPIKeyStore()).weeklyWarningThresholds, [])
     }
 
     func testWarningThresholdsDefaultWhenUnset() {
-        XCTAssertEqual(UsageQuotaPresentationPreferences(defaults: defaults).sessionWarningThresholds, [50, 80])
+        XCTAssertEqual(UsageQuotaPresentationPreferences(defaults: defaults, keyStore: InMemoryAIAPIKeyStore()).sessionWarningThresholds, [50, 80])
     }
 
     func testWorkdaysPerWeekAreClamped() {
-        let preferences = UsageQuotaPresentationPreferences(defaults: defaults)
+        let preferences = UsageQuotaPresentationPreferences(defaults: defaults, keyStore: InMemoryAIAPIKeyStore())
         preferences.setWorkdaysPerWeek(0)
 
         XCTAssertEqual(preferences.workdaysPerWeek, 1)
@@ -236,7 +236,7 @@ final class UsageQuotaPresentationPreferencesTests: XCTestCase {
     }
 
     func testThresholdTextCommit() {
-        let preferences = UsageQuotaPresentationPreferences(defaults: defaults)
+        let preferences = UsageQuotaPresentationPreferences(defaults: defaults, keyStore: InMemoryAIAPIKeyStore())
         preferences.setSessionWarningThresholds(from: "90, 30")
 
         XCTAssertEqual(preferences.sessionWarningThresholds, [30, 90])

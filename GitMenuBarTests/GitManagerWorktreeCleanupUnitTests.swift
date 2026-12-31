@@ -228,6 +228,7 @@ final class GitManagerWorktreeCleanupUnitTests: XCTestCase {
         let repositoryURL = try createTemporaryGitRepository(testName: #function)
         let remoteURL = temporaryTestPath(testName: #function + "-remote")
         try runGit(["clone", "--bare", repositoryURL.path, remoteURL.path], in: repositoryURL.deletingLastPathComponent())
+        try isolateRepositoryFromHostGitConfig(remoteURL)
         try runGit(["remote", "add", "upstream", remoteURL.path], in: repositoryURL)
         try runGit(["push", "upstream", "main"], in: repositoryURL)
         try runGit(["branch", "feature/upstream"], in: repositoryURL)

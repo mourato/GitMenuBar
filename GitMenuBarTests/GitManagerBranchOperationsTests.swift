@@ -28,6 +28,7 @@ final class GitManagerBranchOperationsTests: XCTestCase {
 
         let remote = temporaryTestPath(testName: testName + "-remote")
         try runGit(["clone", "--bare", repoURL.path, remote.path], in: repoURL.deletingLastPathComponent())
+        try isolateRepositoryFromHostGitConfig(remote)
         try runGit(["remote", "add", "origin", remote.path], in: repoURL)
         return repoURL
     }

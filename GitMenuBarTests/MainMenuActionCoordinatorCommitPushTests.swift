@@ -31,6 +31,7 @@ extension MainMenuActionCoordinatorTests {
 
         let remoteURL = remoteDirectory.appendingPathComponent("origin.git")
         try runGit(["init", "--bare", remoteURL.path], in: remoteDirectory)
+        try isolateRepositoryFromHostGitConfig(remoteURL)
 
         let localRepoURL = try createTemporaryGitRepository(testName: #function + "-local")
         try runGit(["remote", "add", "origin", remoteURL.path], in: localRepoURL)

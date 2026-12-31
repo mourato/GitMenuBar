@@ -14,6 +14,7 @@ final class GitTestEnvironmentTests: XCTestCase {
         try hostileConfig.write(to: hostileConfigURL, atomically: true, encoding: .utf8)
 
         let repoURL = try createTemporaryGitRepository(testName: #function + "-repo")
+        try runGit(["config", "--local", "--unset", "commit.gpgSign"], in: repoURL)
         let testFile = repoURL.appendingPathComponent("work.txt")
         try "content\n".write(to: testFile, atomically: true, encoding: .utf8)
         try runGit(["add", "work.txt"], in: repoURL)
@@ -123,5 +124,62 @@ final class GitTestEnvironmentTests: XCTestCase {
         let branch = try runGit(["rev-parse", "--abbrev-ref", "HEAD"], in: repoURL)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         XCTAssertEqual(branch, "main")
+    }
+
+    func testAppRunnerCommitsInFixtureRepository() throws {
+        let repoURL = try createTemporaryGitRepository(testName: #function)
+        try "content\n".write(to: repoURL.appendingPathComponent("work.txt"), atomically: true, encoding: .utf8)
+        let runner = GitCommandRunner()
+
+        let add = runner.runGitCommand(in: repoURL.path, args: ["add", "work.txt"])
+        XCTAssertFalse(add.failure, add.output)
+        let commit = runner.runGitCommand(in: repoURL.path, args: ["commit", "-m", "app commit"])
+        XCTAssertFalse(commit.failure, commit.output)
+
+        let logSubject = try runGit(["log", "-1", "--pretty=%s"], in: repoURL)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        XCTAssertEqual(logSubject, "app commit")
+    }
+
+    func testFixtureLocalConfigOverridesHostileInheritedHooksAndSigningForAppRunner() throws {
+        let testDir = try makeTemporaryTestDirectory(testName: #function)
+        let hookURL = testDir.appendingPathComponent("pre-commit")
+        try """
+        #!/bin/sh
+        echo "Blocked by hostile inherited hook" >&2
+        exit 1
+        """.write(to: hookURL, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: hookURL.path)
+
+        let hostileConfigURL = testDir.appendingPathComponent("hostile.gitconfig")
+        try """
+        [core]
+            hooksPath = "\(testDir.path)"
+        [commit]
+            gpgsign = true
+        [gpg]
+            program = /usr/bin/false
+        """.write(to: hostileConfigURL, atomically: true, encoding: .utf8)
+        let hostileEnvironment = ["GIT_CONFIG_GLOBAL": hostileConfigURL.path]
+
+        let repoURL = try createTemporaryGitRepository(testName: #function + "-repo")
+        let runner = GitCommandRunner()
+        let commitArgs = ["commit", "--allow-empty", "-m", "app commit"]
+
+        let isolated = runner.runGitCommand(
+            in: repoURL.path,
+            args: commitArgs,
+            additionalEnvironment: hostileEnvironment
+        )
+        XCTAssertFalse(isolated.failure, isolated.output)
+
+        try runGit(["config", "--local", "--unset", "core.hooksPath"], in: repoURL)
+        let exposed = runner.runGitCommand(
+            in: repoURL.path,
+            args: commitArgs,
+            additionalEnvironment: hostileEnvironment
+        )
+        XCTAssertTrue(exposed.failure)
+        XCTAssertTrue(exposed.output.contains("Blocked by hostile inherited hook"), exposed.output)
     }
 }

@@ -171,6 +171,7 @@ final class GitManagerAtomicCommitTests: XCTestCase {
         try "base\n".write(to: alphaFile, atomically: true, encoding: .utf8)
         try "base\n".write(to: betaFile, atomically: true, encoding: .utf8)
 
+        try runGit(["config", "--local", "core.hooksPath", ".git/hooks"], in: repoURL)
         let hookURL = repoURL.appendingPathComponent(".git/hooks/pre-commit")
         try """
         #!/bin/sh
@@ -267,6 +268,7 @@ final class GitManagerAtomicCommitTests: XCTestCase {
         _ = try runGit(["add", "feature.swift"], in: repoURL)
         _ = try runGit(["commit", "-m", "base feature"], in: repoURL)
 
+        try runGit(["config", "--local", "core.hooksPath", ".git/hooks"], in: repoURL)
         let hookURL = repoURL.appendingPathComponent(".git/hooks/pre-commit")
         try """
         #!/bin/sh
