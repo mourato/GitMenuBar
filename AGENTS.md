@@ -3,7 +3,8 @@
 GitMenuBar: native macOS menu-bar app for day-to-day Git workflows; Swift 6
 language mode, Swift 6.4 compiler.
 
-Commands: [Makefile](Makefile) is canonical. Run `make guidance-check` after
+Commands: [Makefile](Makefile) is canonical. `make validate` is the publication
+gate; `make agent-check` is quick feedback while editing. Run `make guidance-check` after
 changing plans, routing, or skill metadata.
 
 Run and release: `make install-app` builds the current checkout or worktree
