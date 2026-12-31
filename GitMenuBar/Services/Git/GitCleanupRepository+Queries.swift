@@ -23,9 +23,11 @@ extension GitCleanupRepository {
         if let detected = defaultBranchName(in: path), !detected.isEmpty {
             return detected
         }
-        let local = Set(execute(path, ["branch", "--format=%(refname:short)"]).output
-            .split(whereSeparator: \.isNewline)
-            .map { $0.trimmingCharacters(in: .whitespaces) })
+        let local = Set(
+            execute(path, ["branch", "--format=%(refname:short)"]).output
+                .split(whereSeparator: \.isNewline)
+                .map { $0.trimmingCharacters(in: .whitespaces) }
+        )
         return !local.contains("main") && local.contains("master") ? "master" : "main"
     }
 

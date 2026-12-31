@@ -51,11 +51,13 @@ struct ChangedFilesTreeRowChrome: View {
         if let lastSlashIndex = title.lastIndex(of: "/") {
             let prefix = String(title[...lastSlashIndex])
             let leaf = String(title[title.index(after: lastSlashIndex)...])
-            (Text(prefix).foregroundStyle(.secondary) +
-                Text(leaf).foregroundStyle(.primary).bold())
-                .font(WorkbenchTypography.body)
-                .lineLimit(1)
-                .truncationMode(.middle)
+            (
+                Text(prefix).foregroundStyle(.secondary) +
+                    Text(leaf).foregroundStyle(.primary).bold()
+            )
+            .font(WorkbenchTypography.body)
+            .lineLimit(1)
+            .truncationMode(.middle)
         } else {
             Text(title)
                 .font(WorkbenchTypography.body)
